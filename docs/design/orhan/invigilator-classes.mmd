@@ -1,47 +1,32 @@
 classDiagram
-    class ScheduleController {
-        +assignInvigilators(scheduleId int) List~String~
-    }
-
+    direction LR
     class InvigilatorAssigner {
-        +assignForSchedule(scheduleId int) List~String~
-        +calculateRequiredInvigilators(allocationId int, studentsPerInvigilator int) int
-        +isInvigilatorEligible(invigilatorId int, slotId int, periodId int) boolean
-        +selectCandidates(allocationId int, requiredCount int) List~Invigilator~
-        +recordUnderstaffedAllocation(allocationId int) void
+        +assign(s: ExamSchedule) List~String~
+        -calculateRequiredCount(n: int) int
+        -canSupervise(inv: Invigilator, e: ScheduledExam) boolean
+        -selectBestCandidates(eligible: List~Invigilator~, required: int) List~Invigilator~
     }
-
-    class DataRepository {
-        +getExamPeriodBySchedule(scheduleId int) ExamPeriod
-        +getUnavailabilityBySlot(slotId int) List~InvigilatorUnavailability~
-        +getAssignedInvigilators(slotId int) List~AllocationInvigilator~
-        +saveAllocationInvigilators(allocationId int, invigilatorIds List~Integer~) boolean
-    }
-
-    class ClassroomAllocation {
-        +allocationId int
-        +scheduledExamId int
-        +classroomId int
-        +getAllocatedStudentCount(allocationId int) int
-        +assignInvigilators(allocationId int, invigilatorIds List~Integer~) void
-    }
-
     class Invigilator {
-        +invigilatorId int
-        +name String
-        +isAvailableForSlot(slotId int) boolean
+        -name: String
+        -unavailableTimeSlots: List~TimeSlot~
+        +isAvailable(t: TimeSlot) boolean
     }
-
-    class ExamPeriod {
-        +periodId int
-        +studentsPerInvigilator int
-        +invigilatorBreakMinutes int
-        +maxDutiesPerDay int
+    class ClassroomAllocation {
+        +getStudentCount() int
+        +setInvigilators(list: List~Invigilator~) void
     }
-
-    ScheduleController --> InvigilatorAssigner : triggers assignment
-    InvigilatorAssigner --> DataRepository : reads period & writes allocations
-    InvigilatorAssigner --> ClassroomAllocation : checks student count & assigns
-    InvigilatorAssigner --> Invigilator : validates slot availability
-    ClassroomAllocation "1" --> "0..*" AllocationInvigilator : has assignments
-    AllocationInvigilator "0..*" --> "1" Invigilator : references
+    class ScheduleExporter {
+        +exportToCsv(s: ExamSchedule, file: File) void
+        +print(s: ExamSchedule) void
+    }
+    class DataRepository {
+        +loadExamPeriod() ExamPeriod
+        +loadCurrentData(type: FileType) List~Object~
+        +saveSchedule(s: ExamSchedule) void
+    }
+    class ExamSchedule
+    ClassroomAllocation "*" --> "0..*" Invigilator : supervised by
+    InvigilatorAssigner ..> DataRepository : «use»
+    InvigilatorAssigner ..> ClassroomAllocation : «use»
+    InvigilatorAssigner ..> Invigilator : «use»
+    ScheduleExporter ..> ExamSchedule : «use»
