@@ -1,0 +1,47 @@
+classDiagram
+    class ScheduleController {
+        +assignInvigilators(scheduleId int) List~String~
+    }
+
+    class InvigilatorAssigner {
+        +assignForSchedule(scheduleId int) List~String~
+        +calculateRequiredInvigilators(allocationId int, studentsPerInvigilator int) int
+        +isInvigilatorEligible(invigilatorId int, slotId int, periodId int) boolean
+        +selectCandidates(allocationId int, requiredCount int) List~Invigilator~
+        +recordUnderstaffedAllocation(allocationId int) void
+    }
+
+    class DataRepository {
+        +getExamPeriodBySchedule(scheduleId int) ExamPeriod
+        +getUnavailabilityBySlot(slotId int) List~InvigilatorUnavailability~
+        +getAssignedInvigilators(slotId int) List~AllocationInvigilator~
+        +saveAllocationInvigilators(allocationId int, invigilatorIds List~Integer~) boolean
+    }
+
+    class ClassroomAllocation {
+        +allocationId int
+        +scheduledExamId int
+        +classroomId int
+        +getAllocatedStudentCount(allocationId int) int
+        +assignInvigilators(allocationId int, invigilatorIds List~Integer~) void
+    }
+
+    class Invigilator {
+        +invigilatorId int
+        +name String
+        +isAvailableForSlot(slotId int) boolean
+    }
+
+    class ExamPeriod {
+        +periodId int
+        +studentsPerInvigilator int
+        +invigilatorBreakMinutes int
+        +maxDutiesPerDay int
+    }
+
+    ScheduleController --> InvigilatorAssigner : triggers assignment
+    InvigilatorAssigner --> DataRepository : reads period & writes allocations
+    InvigilatorAssigner --> ClassroomAllocation : checks student count & assigns
+    InvigilatorAssigner --> Invigilator : validates slot availability
+    ClassroomAllocation "1" --> "0..*" AllocationInvigilator : has assignments
+    AllocationInvigilator "0..*" --> "1" Invigilator : references
