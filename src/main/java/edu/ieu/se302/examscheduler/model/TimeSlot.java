@@ -3,6 +3,7 @@ package edu.ieu.se302.examscheduler.model;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Objects;
 
 /** One time interval on one exam day. */
 public class TimeSlot {
@@ -27,4 +28,28 @@ public class TimeSlot {
     public int getSlotNumber() { return slotNumber; }
     public LocalTime getStartTime() { return startTime; }
     public LocalTime getEndTime() { return endTime; }
+
+
+    /** Two time slots are equal if they are on the same day and have the same slot number and times. */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TimeSlot)) return false;
+        TimeSlot other = (TimeSlot) o;
+        return slotNumber == other.slotNumber
+                && date.equals(other.date)
+                && startTime.equals(other.startTime)
+                && endTime.equals(other.endTime);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(date, slotNumber, startTime, endTime);
+    }
+
+    @Override
+    public String toString() {
+        return date + " slot " + slotNumber + " (" + startTime + "-" + endTime + ")";
+    }
 }
+
