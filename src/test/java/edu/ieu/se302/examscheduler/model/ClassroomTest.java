@@ -2,6 +2,8 @@ package edu.ieu.se302.examscheduler.model;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -35,5 +37,18 @@ class ClassroomTest {
         room.addUnavailableTimeSlot(slot());
         TimeSlot other = new TimeSlot(LocalDate.of(2027, 1, 12), 2, LocalTime.of(11, 30), LocalTime.of(13, 30));
         assertTrue(room.isAvailable(other));
+    }
+
+    @Test
+    void capacityMustBePositive() {
+        assertThrows(IllegalArgumentException.class, () -> new Classroom("Classroom_01", 0));
+    }
+
+    @Test
+    void featureIsAddedOnce() {
+        Classroom lab = new Classroom("Lab_01", 30);
+        lab.addFeature("Computers");
+        lab.addFeature("Computers");
+        assertEquals(1, lab.getFeatures().size());
     }
 }
