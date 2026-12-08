@@ -1,6 +1,7 @@
 package edu.ieu.se302.examscheduler.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** One classroom of an exam and the students seated in it (FR 33, 34). */
@@ -13,7 +14,15 @@ public class ClassroomAllocation {
         this.classroom = classroom;
     }
 
-    public void addStudent(Student student) { students.add(student); }
+    /** Seats a student in this classroom; a full classroom cannot take more students. */
+    public void addStudent(Student student) {
+        if (isFull()) {
+            throw new IllegalStateException(classroom.getName() + " is full");
+        }
+        if (!students.contains(student)) {
+            students.add(student);
+        }
+    }
 
     public int getStudentCount() { return students.size(); }
 
@@ -25,6 +34,6 @@ public class ClassroomAllocation {
     }
 
     public Classroom getClassroom() { return classroom; }
-    public List<Student> getStudents() { return students; }
-    public List<Invigilator> getInvigilators() { return invigilators; }
+    public List<Student> getStudents() { return Collections.unmodifiableList(students); }
+    public List<Invigilator> getInvigilators() { return Collections.unmodifiableList(invigilators); }
 }
