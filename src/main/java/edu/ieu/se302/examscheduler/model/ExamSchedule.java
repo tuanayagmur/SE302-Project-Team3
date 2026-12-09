@@ -7,9 +7,20 @@ import java.util.List;
 
 /** The created exam schedule (FR 7, 26). */
 public class ExamSchedule {
-    private ScheduleStatus status = ScheduleStatus.VALID;
-    private final LocalDateTime createdAt = LocalDateTime.now();
+    private ScheduleStatus status;
+    private final LocalDateTime createdAt;
     private final List<ScheduledExam> exams = new ArrayList<>();
+
+    /** Creates a new, valid schedule. */
+    public ExamSchedule() {
+        this(LocalDateTime.now(), ScheduleStatus.VALID);
+    }
+
+    /** Recreates a schedule that was saved before; used by DataRepository when it loads the schedule (FR 27). */
+    public ExamSchedule(LocalDateTime createdAt, ScheduleStatus status) {
+        this.createdAt = createdAt;
+        this.status = status;
+    }
 
     public void addExam(ScheduledExam exam) { exams.add(exam); }
 
