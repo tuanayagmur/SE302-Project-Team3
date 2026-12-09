@@ -1,0 +1,39 @@
+.root {
+    -fx-font-size: 13px;
+}
+
+.menu {
+    -fx-background-color: #f3f3f3;
+    -fx-pref-width: 180px;
+}
+
+.menu-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6px;
+    -fx-alignment: center-left;
+    -fx-padding: 9px 16px;
+}
+
+.menu-item:hover {
+    -fx-background-color: #e2e2e2;
+}
+
+.menu-item.selected {
+    -fx-background-color: #2b2b2b;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.saved-label {
+    -fx-text-fill: gray;
+    -fx-font-size: 11px;
+}
+
+.content {
+    -fx-background-color: white;
+}
+
+.screen-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
