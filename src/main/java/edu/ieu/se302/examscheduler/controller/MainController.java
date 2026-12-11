@@ -57,6 +57,9 @@ public class MainController {
             try {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource(getFxmlFile(name)));
                 screen = loader.load();
+                if (loader.getController() instanceof DataController dataController) {
+                    dataController.setMainController(this);
+                }
             } catch (IOException e) {
                 System.out.println("Could not open the screen: " + name);
                 return;
