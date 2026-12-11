@@ -37,3 +37,38 @@
     -fx-font-size: 20px;
     -fx-font-weight: bold;
 }
+
+.section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.file-table {
+    -fx-border-color: #d0d0d0;
+}
+
+.file-name {
+    -fx-font-weight: bold;
+}
+
+.ok-text {
+    -fx-text-fill: #2e7d32;
+}
+
+.error-text {
+    -fx-text-fill: #c62828;
+}
+
+.hint-text {
+    -fx-text-fill: gray;
+}
+
+.primary-button {
+    -fx-background-color: #2b2b2b;
+    -fx-text-fill: white;
+    -fx-padding: 7px 24px;
+}
+
+.primary-button:disabled {
+    -fx-opacity: 0.4;
+}

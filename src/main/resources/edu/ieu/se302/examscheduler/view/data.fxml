@@ -1,8 +1,73 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" spacing="10">
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="edu.ieu.se302.examscheduler.controller.DataController" spacing="14">
+
     <Label text="Input files" styleClass="screen-title"/>
+
+    <GridPane styleClass="file-table" hgap="16" vgap="8">
+        <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
+        <columnConstraints>
+            <ColumnConstraints minWidth="170"/>
+            <ColumnConstraints minWidth="150"/>
+            <ColumnConstraints minWidth="200" hgrow="ALWAYS"/>
+            <ColumnConstraints minWidth="90"/>
+        </columnConstraints>
+
+        <Label text="Courses" styleClass="file-name" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <Label fx:id="coursesFile" text="-" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label fx:id="coursesStatus" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+        <Button text="Import..." onAction="#onImportCourses" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+        <Label text="Students" styleClass="file-name" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <Label fx:id="studentsFile" text="-" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label fx:id="studentsStatus" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+        <Button text="Import..." onAction="#onImportStudents" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+        <Label text="Attendance lists" styleClass="file-name" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <Label fx:id="attendanceFile" text="-" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label fx:id="attendanceStatus" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+        <Button text="Import..." onAction="#onImportAttendance" GridPane.rowIndex="2" GridPane.columnIndex="3"/>
+
+        <Label text="Exam durations" styleClass="file-name" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <Label fx:id="durationsFile" text="-" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label fx:id="durationsStatus" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+        <Button text="Import..." onAction="#onImportDurations" GridPane.rowIndex="3" GridPane.columnIndex="3"/>
+
+        <Label text="Classrooms" styleClass="file-name" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <Label fx:id="classroomsFile" text="-" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label fx:id="classroomsStatus" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+        <Button text="Import..." onAction="#onImportClassrooms" GridPane.rowIndex="4" GridPane.columnIndex="3"/>
+
+        <Label text="Invigilators (optional)" styleClass="file-name" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+        <Label fx:id="invigilatorsFile" text="-" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+        <Label fx:id="invigilatorsStatus" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+        <Button text="Import..." onAction="#onImportInvigilators" GridPane.rowIndex="5" GridPane.columnIndex="3"/>
+    </GridPane>
+
+    <Label fx:id="errorsTitle" text="Errors" styleClass="section-title"/>
+    <TableView fx:id="errorTable" prefHeight="200" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="fileColumn" text="File" prefWidth="150"/>
+            <TableColumn fx:id="rowColumn" text="Row" prefWidth="60"/>
+            <TableColumn fx:id="reasonColumn" text="Reason" prefWidth="450"/>
+        </columns>
+    </TableView>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Fix the file and import it again. Continue saves the data." styleClass="hint-text"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="continueButton" text="Continue" onAction="#onContinue" styleClass="primary-button"/>
+    </HBox>
 </VBox>
