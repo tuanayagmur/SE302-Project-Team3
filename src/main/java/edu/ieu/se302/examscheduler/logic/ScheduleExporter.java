@@ -37,17 +37,28 @@ public class ScheduleExporter {
                 .thenComparingInt(e -> e.getTimeSlot().getSlotNumber())
                 .thenComparing(e -> e.getCourse().getCode()));
 
+        // the course and classroom columns are as wide as the longest name, so long codes do not touch
+        int courseWidth = "Course".length();
+        int roomWidth = "Classroom".length();
+        for (ScheduledExam exam : sortedExams) {
+            courseWidth = Math.max(courseWidth, exam.getCourse().getCode().length());
+            for (ClassroomAllocation a : exam.getAllocations()) {
+                roomWidth = Math.max(roomWidth, a.getClassroom().getName().length());
+            }
+        }
+        String format = "%-12s%-13s%-" + (courseWidth + 2) + "s%-" + (roomWidth + 2) + "s%-10s%s";
+
         List<String> lines = new ArrayList<>();
         lines.add("EXAM SCHEDULE");
         lines.add("");
-        lines.add(String.format("%-12s%-13s%-12s%-14s%-10s%s",
+        lines.add(String.format(format,
                 "Date", "Time", "Course", "Classroom", "Students", "Invigilators"));
         for (ScheduledExam exam : sortedExams) {
             for (ClassroomAllocation a : exam.getAllocations()) {
                 String invigilators = a.getInvigilators().stream()
                         .map(Invigilator::getName)
                         .collect(Collectors.joining(", "));
-                lines.add(String.format("%-12s%-13s%-12s%-14s%-10s%s",
+                lines.add(String.format(format,
                         exam.getTimeSlot().getDate().format(DATE_FORMATTER),
                         exam.getStartTime().format(TIME_FORMATTER) + "-" + exam.getEndTime().format(TIME_FORMATTER),
                         exam.getCourse().getCode(),
