@@ -128,7 +128,8 @@ public class DataImporter {
 
     /**
      * Returns the lines after the title line without the empty ones (FR 23), or null if the file cannot be read.
-     * The title is the first line that is not empty.
+     * The title is the first line that is not empty, except in a file that starts directly with a course
+     * code and its list of students (like the sample attendance file).
      */
     private List<Line> readLines(File file, String name, List<ImportError> errors) {
         if (file == null || !file.isFile()) {
@@ -154,11 +155,26 @@ public class DataImporter {
             }
             if (!titleSkipped) {
                 titleSkipped = true;
-                continue;
+                // The attendance file has no title: its first line is already a course code,
+                // followed by a list of students in brackets.
+                if (!startsWithList(raw, i + 1)) {
+                    continue;
+                }
             }
             lines.add(new Line(i + 1, text));
         }
         return lines;
+    }
+
+    /** True if the first line that is not empty, from the given index on, is a list in brackets. */
+    private static boolean startsWithList(List<String> raw, int from) {
+        for (int i = from; i < raw.size(); i++) {
+            String text = clean(raw.get(i));
+            if (!text.isEmpty()) {
+                return text.startsWith("[");
+            }
+        }
+        return false;
     }
 
     /** Removes extra spaces at the start and the end, also the non-breaking spaces that Excel and Word add. */

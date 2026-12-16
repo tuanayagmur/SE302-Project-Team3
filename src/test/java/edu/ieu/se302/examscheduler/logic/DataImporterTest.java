@@ -384,6 +384,22 @@ class DataImporterTest {
     }
 
     @Test
+    void attendanceFileWithoutTitleIsAccepted() throws IOException {
+        // the sample attendance file of the course starts directly with a course code
+        importStandardCourses();
+        importStandardStudents();
+        File f = file("attendance.txt",
+                "CourseCode_01",
+                "['Std_ID_001', 'Std_ID_002']",
+                "",
+                "CourseCode_02",
+                "['Std_ID_003']");
+        assertEquals(List.of(), importer.importFile(f, FileType.ATTENDANCE));
+        importer.confirmSave();
+        assertEquals(2, ((Course) repository.loadCurrentData(FileType.ATTENDANCE).get(0)).getStudentCount());
+    }
+
+    @Test
     void attendanceListWithoutQuotesAndWithSpacesIsAccepted() throws IOException {
         importStandardCourses();
         importStandardStudents();
