@@ -5,11 +5,6 @@ import edu.ieu.se302.examscheduler.model.ExamSchedule;
 import edu.ieu.se302.examscheduler.model.Invigilator;
 import edu.ieu.se302.examscheduler.model.ScheduledExam;
 
-import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.print.Printable;
-import java.awt.print.PrinterException;
-import java.awt.print.PrinterJob;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -20,6 +15,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import javafx.print.PageLayout;
+import javafx.print.PrinterJob;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 
 public class ScheduleExporter {
 
@@ -59,34 +59,34 @@ public class ScheduleExporter {
         return lines;
     }
 
+    /**
+     * Prints the schedule with the JavaFX printing API, so the print dialog belongs to the program
+     * (the AWT print dialog froze the JavaFX window on macOS). Returns false if the user cancels.
+     */
     public boolean print(ExamSchedule schedule) {
         List<String> lines = buildLines(schedule);
-        PrinterJob job = PrinterJob.getPrinterJob();
-        job.setJobName("Exam Schedule");
-        job.setPrintable((graphics, pageFormat, pageIndex) -> {
-            int perPage = (int) (pageFormat.getImageableHeight() / 12);
-            int start = pageIndex * perPage;
-            if (start >= lines.size()) {
-                return Printable.NO_SUCH_PAGE;
-            }
-            graphics.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 9));
-            ((Graphics2D) graphics).translate(pageFormat.getImageableX(), pageFormat.getImageableY());
-            int end = Math.min(start + perPage, lines.size());
-            for (int i = start; i < end; i++) {
-                graphics.drawString(lines.get(i), 0, (i - start + 1) * 12);
-            }
-            return Printable.PAGE_EXISTS;
-        });
-
-        try {
-            if (job.printDialog()) {
-                job.print();
-                return true;
-            }
-            return false;
-        } catch (PrinterException e) {
-            throw new IllegalStateException("Printing failed: " + e.getMessage(), e);
+        PrinterJob job = PrinterJob.createPrinterJob();
+        if (job == null) {
+            throw new IllegalStateException("No printer is installed");
         }
+        job.getJobSettings().setJobName("Exam Schedule");
+        if (!job.showPrintDialog(null)) {
+            job.cancelJob();
+            return false;
+        }
+
+        PageLayout layout = job.getJobSettings().getPageLayout();
+        int perPage = Math.max(1, (int) (layout.getPrintableHeight() / 12));
+        for (int start = 0; start < lines.size(); start += perPage) {
+            int end = Math.min(start + perPage, lines.size());
+            Text page = new Text(String.join("\n", lines.subList(start, end)));
+            page.setFont(Font.font("Monospaced", 9));
+            if (!job.printPage(page)) {
+                job.cancelJob();
+                throw new IllegalStateException("Printing failed");
+            }
+        }
+        return job.endJob();
     }
 
     public void exportToCsv(ExamSchedule schedule, File file) {
