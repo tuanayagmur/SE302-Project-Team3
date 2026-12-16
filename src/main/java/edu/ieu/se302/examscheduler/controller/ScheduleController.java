@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 import edu.ieu.se302.examscheduler.logic.InvigilatorAssigner;
+import edu.ieu.se302.examscheduler.logic.PdfExporter;
 import edu.ieu.se302.examscheduler.logic.ScheduleExporter;
 import edu.ieu.se302.examscheduler.logic.ScheduleGenerator;
 import edu.ieu.se302.examscheduler.logic.ScheduleValidator;
@@ -53,6 +54,7 @@ public class ScheduleController {
     @FXML private Button cancelButton;
     @FXML private ProgressIndicator progress;
     @FXML private Button exportButton;
+    @FXML private Button pdfButton;
     @FXML private Button printButton;
     @FXML private Label statusLabel;
     @FXML private Label outdatedLabel;
@@ -282,10 +284,34 @@ public class ScheduleController {
             return;
         }
         try {
-            new ScheduleExporter().print(schedule);
-            showMessage("The schedule was printed", false);
+            if (new ScheduleExporter().print(schedule)) {
+                showMessage("The schedule was sent to the printer", false);
+            } else {
+                showMessage("Printing was cancelled", false);
+            }
         } catch (RuntimeException e) {
             showMessage("The schedule could not be printed: " + e.getMessage(), true);
+        }
+    }
+
+    @FXML
+    public void onSavePdf() {
+        if (schedule == null) {
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save the schedule as PDF");
+        chooser.setInitialFileName("exam-schedule.pdf");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+        File file = chooser.showSaveDialog(root.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        try {
+            new PdfExporter().exportToPdf(schedule, file);
+            showMessage("The schedule was saved as " + file.getName(), false);
+        } catch (RuntimeException e) {
+            showMessage("The PDF file could not be written: " + e.getMessage(), true);
         }
     }
 
@@ -299,6 +325,7 @@ public class ScheduleController {
         }
         boolean noSchedule = s == null || isRunning();
         exportButton.setDisable(noSchedule);
+        pdfButton.setDisable(noSchedule);
         printButton.setDisable(noSchedule);
     }
 
@@ -436,6 +463,7 @@ public class ScheduleController {
         progress.setVisible(running);
         boolean noSchedule = running || schedule == null;
         exportButton.setDisable(noSchedule);
+        pdfButton.setDisable(noSchedule);
         printButton.setDisable(noSchedule);
     }
 

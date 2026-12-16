@@ -4,7 +4,6 @@ import edu.ieu.se302.examscheduler.model.ClassroomAllocation;
 import edu.ieu.se302.examscheduler.model.ExamSchedule;
 import edu.ieu.se302.examscheduler.model.Invigilator;
 import edu.ieu.se302.examscheduler.model.ScheduledExam;
-import edu.ieu.se302.examscheduler.model.TimeSlot;
 
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -60,7 +59,7 @@ public class ScheduleExporter {
         return lines;
     }
 
-    public void printSchedule(ExamSchedule schedule) {
+    public boolean print(ExamSchedule schedule) {
         List<String> lines = buildLines(schedule);
         PrinterJob job = PrinterJob.getPrinterJob();
         job.setJobName("Exam Schedule");
@@ -82,7 +81,9 @@ public class ScheduleExporter {
         try {
             if (job.printDialog()) {
                 job.print();
+                return true;
             }
+            return false;
         } catch (PrinterException e) {
             throw new IllegalStateException("Printing failed: " + e.getMessage(), e);
         }
@@ -114,40 +115,6 @@ public class ScheduleExporter {
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        }
-    }
-
-    public void print(ExamSchedule schedule) {
-        if (schedule == null) {
-            throw new IllegalArgumentException("Schedule cannot be null");
-        }
-
-        List<ScheduledExam> sortedExams = new ArrayList<>(schedule.getExams());
-        sortedExams.sort(Comparator
-                .comparing((ScheduledExam e) -> e.getTimeSlot().getDate())
-                .thenComparingInt(e -> e.getTimeSlot().getSlotNumber())
-                .thenComparing(e -> e.getCourse().getCode()));
-
-        for (ScheduledExam exam : sortedExams) {
-            TimeSlot slot = exam.getTimeSlot();
-            System.out.printf("%s | %s (Slot %d, %s-%s, %d min)%n",
-                    slot.getDate().format(DATE_FORMATTER),
-                    exam.getCourse().getCode(),
-                    slot.getSlotNumber(),
-                    exam.getStartTime().format(TIME_FORMATTER),
-                    exam.getEndTime().format(TIME_FORMATTER),
-                    exam.getCourse().getExamDuration());
-
-            for (ClassroomAllocation allocation : exam.getAllocations()) {
-                String invigilators = allocation.getInvigilators().stream()
-                        .map(Invigilator::getName)
-                        .collect(Collectors.joining(", "));
-                System.out.printf("   - %s (%d/%d): invigilators=[%s]%n",
-                        allocation.getClassroom().getName(),
-                        allocation.getStudentCount(),
-                        allocation.getClassroom().getCapacity(),
-                        invigilators);
-            }
         }
     }
 }
