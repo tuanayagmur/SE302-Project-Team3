@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
@@ -22,6 +23,7 @@
         <Button fx:id="cancelButton" text="Cancel" onAction="#onCancel"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button fx:id="exportButton" text="Export CSV" onAction="#onExportCsv"/>
+        <Button fx:id="pdfButton" text="Save as PDF" onAction="#onSavePdf"/>
         <Button fx:id="printButton" text="Print" onAction="#onPrint"/>
     </HBox>
 
