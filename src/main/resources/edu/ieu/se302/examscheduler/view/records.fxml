@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Records screen: view, add, edit and delete the saved data (FR 2, 5, 9-15). -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="edu.ieu.se302.examscheduler.controller.RecordsController"
+      fx:id="root" spacing="12">
+
+    <Label text="Records" styleClass="screen-title"/>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Search a course, student, classroom or invigilator" prefWidth="360"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Add" onAction="#onAdd" styleClass="primary-button"/>
+        <Button text="Edit" onAction="#onEdit"/>
+        <Button text="Delete" onAction="#onDelete"/>
+    </HBox>
+
+    <TabPane fx:id="tabs" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+        <Tab fx:id="coursesTab" text="Courses"><TableView fx:id="courseTable"/></Tab>
+        <Tab fx:id="studentsTab" text="Students"><TableView fx:id="studentTable"/></Tab>
+        <Tab fx:id="classroomsTab" text="Classrooms"><TableView fx:id="classroomTable"/></Tab>
+        <Tab fx:id="invigilatorsTab" text="Invigilators"><TableView fx:id="invigilatorTable"/></Tab>
+    </TabPane>
+
+    <Label fx:id="messageLabel" wrapText="true"/>
+    <Label text="Double-click a row to edit it. Every change is saved at once and marks the schedule as outdated." styleClass="hint-text"/>
+</VBox>

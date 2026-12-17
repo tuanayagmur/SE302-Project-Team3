@@ -16,6 +16,7 @@
         <VBox styleClass="menu" spacing="6">
             <padding><Insets top="16" right="8" bottom="12" left="8"/></padding>
             <Button fx:id="dataButton" text="Data" onAction="#onDataClicked" styleClass="menu-item" maxWidth="Infinity"/>
+            <Button fx:id="recordsButton" text="Records" onAction="#onRecordsClicked" styleClass="menu-item" maxWidth="Infinity"/>
             <Button fx:id="examPeriodButton" text="Exam Period" onAction="#onExamPeriodClicked" styleClass="menu-item" maxWidth="Infinity"/>
             <Button fx:id="scheduleButton" text="Schedule" onAction="#onScheduleClicked" styleClass="menu-item" maxWidth="Infinity"/>
             <Button fx:id="settingsButton" text="Settings" onAction="#onSettingsClicked" styleClass="menu-item" maxWidth="Infinity"/>

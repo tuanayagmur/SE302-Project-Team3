@@ -17,6 +17,7 @@ public class MainController {
 
     @FXML private StackPane contentArea;
     @FXML private Button dataButton;
+    @FXML private Button recordsButton;
     @FXML private Button examPeriodButton;
     @FXML private Button scheduleButton;
     @FXML private Button settingsButton;
@@ -34,6 +35,11 @@ public class MainController {
     @FXML
     private void onDataClicked() {
         showScreen("Data");
+    }
+
+    @FXML
+    private void onRecordsClicked() {
+        showScreen("Records");
     }
 
     @FXML
@@ -72,6 +78,9 @@ public class MainController {
                 if (controller instanceof ScheduleController scheduleController) {
                     scheduleController.setMainController(this);
                 }
+                if (controller instanceof RecordsController recordsController) {
+                    recordsController.setMainController(this);
+                }
                 if (controller instanceof SettingsController settingsController) {
                     settingsController.setMainController(this);
                 }
@@ -91,6 +100,8 @@ public class MainController {
         switch (name) {
             case "Data":
                 return folder + "data.fxml";
+            case "Records":
+                return folder + "records.fxml";
             case "Exam Period":
                 return folder + "exam-period.fxml";
             case "Schedule":
@@ -113,6 +124,7 @@ public class MainController {
 
     private void updateMenu() {
         setSelected(dataButton, currentScreen.equals("Data"));
+        setSelected(recordsButton, currentScreen.equals("Records"));
         setSelected(examPeriodButton, currentScreen.equals("Exam Period"));
         setSelected(scheduleButton, currentScreen.equals("Schedule"));
         setSelected(settingsButton, currentScreen.equals("Settings"));
