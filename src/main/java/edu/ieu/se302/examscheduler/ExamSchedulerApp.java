@@ -18,6 +18,9 @@ public class ExamSchedulerApp extends Application {
         Parent root = loader.load();
         stage.setTitle("Exam Scheduler");
         stage.setScene(new Scene(root, 1000, 650));
+        // below this size the menu and the screens would not fit; larger content scrolls
+        stage.setMinWidth(760);
+        stage.setMinHeight(520);
         stage.show();
     }
 

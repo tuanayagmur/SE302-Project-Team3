@@ -135,3 +135,11 @@
 .exam-box.exam-dim {
     -fx-opacity: 0.35;
 }
+
+/* the scroll pane around the screens: no border of its own */
+.content-scroll,
+.content-scroll > .viewport {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
