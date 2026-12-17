@@ -66,7 +66,7 @@
     </TableView>
 
     <HBox spacing="10" alignment="CENTER_LEFT">
-        <Label text="Fix the file and import it again. Continue saves the data." styleClass="hint-text"/>
+        <Label text="Click Continue after each file to save it before you import the next one. A file with errors is not saved: fix it and import it again." styleClass="hint-text"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button fx:id="continueButton" text="Continue" onAction="#onContinue" styleClass="primary-button"/>
     </HBox>

@@ -21,7 +21,7 @@ Open the Data screen. Every input file has its own row with the name of the chos
 3. If the file has problems, the state shows the number of errors and the error table lists every problem with its file, row and reason. Fix the file and import it again.
 4. If the file has no problems, the state shows how many records will be added, changed and removed. Click Continue and confirm to save the data.
 
-Save each file with Continue before you import the next one. If you import another file first, the checked file is not saved and its state shows "Checked, not saved".
+Save each file with Continue before you import the next one. If you import another file first, the program asks whether the checked file should be saved now. If you choose "Don't save", its state shows "Checked, not saved".
 
 Import the files in this order, because a file can only use courses and students that were imported before:
 1. Courses

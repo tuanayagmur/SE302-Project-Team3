@@ -18,6 +18,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -117,6 +118,11 @@ public class DataController {
     }
 
     public void onImport(FileType type) {
+        // A checked file that is not saved yet would be lost, and the next files may need its data
+        // (for example the attendance lists need the saved courses and students), so ask first.
+        if (waitingType != null && waitingType != type && !askSaveWaiting()) {
+            return;
+        }
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Choose the " + typeName(type) + " file");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Text files", "*.txt", "*.csv"));
@@ -147,6 +153,35 @@ public class DataController {
         }
     }
 
+    /**
+     * Asks whether the checked file should be saved before another file is imported.
+     * Returns false if the user cancels the new import.
+     */
+    private boolean askSaveWaiting() {
+        ChangeSummary summary = importer.getChangeSummary();
+        ButtonType save = new ButtonType("Save it", ButtonBar.ButtonData.YES);
+        ButtonType skip = new ButtonType("Don't save", ButtonBar.ButtonData.NO);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "", save, skip, ButtonType.CANCEL);
+        alert.setTitle("Save the data");
+        alert.setHeaderText("The " + typeName(waitingType) + " file is checked but not saved yet. Save it now?");
+        alert.setContentText(summaryText(summary)
+                + "\nFiles that come later, such as the attendance lists, need the saved data.");
+        Optional<ButtonType> answer = alert.showAndWait();
+        if (answer.isEmpty() || answer.get() == ButtonType.CANCEL) {
+            return false;
+        }
+        if (answer.get() == save) {
+            return saveWaiting(summary);
+        }
+        return true;
+    }
+
+    private static String summaryText(ChangeSummary summary) {
+        return summary.added() + " records will be added, "
+                + summary.changed() + " changed and "
+                + summary.removed() + " removed.";
+    }
+
     @FXML
     public void onContinue() {
         if (waitingType == null) {
@@ -156,14 +191,16 @@ public class DataController {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Save the data");
         alert.setHeaderText("Save the " + typeName(waitingType) + " file?");
-        alert.setContentText(summary.added() + " records will be added, "
-                + summary.changed() + " changed and "
-                + summary.removed() + " removed.");
+        alert.setContentText(summaryText(summary));
         Optional<ButtonType> answer = alert.showAndWait();
         if (answer.isEmpty() || answer.get() != ButtonType.OK) {
             return;
         }
+        saveWaiting(summary);
+    }
 
+    /** Saves the checked file (FR 25) and marks the schedule as outdated (FR 26); false if the save failed. */
+    private boolean saveWaiting(ChangeSummary summary) {
         try {
             importer.confirmSave();
             new ScheduleUpdater(repository).onDataChanged(); // FR 26
@@ -173,7 +210,7 @@ public class DataController {
             error.setHeaderText("The data could not be saved");
             error.setContentText(e.getMessage());
             error.showAndWait();
-            return;
+            return false;
         }
 
         setStatus(waitingType, "Saved · " + summary, "ok-text");
@@ -182,6 +219,7 @@ public class DataController {
         if (mainController != null) {
             mainController.setLastSaved(LocalTime.now());
         }
+        return true;
     }
 
     public void showErrors(String fileName, List<ImportError> errors) {
