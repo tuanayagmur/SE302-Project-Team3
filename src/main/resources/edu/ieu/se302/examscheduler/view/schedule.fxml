@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -31,13 +34,20 @@
         <Label fx:id="outdatedLabel" text="Schedule is outdated - data changed" styleClass="warning-text"/>
     </HBox>
 
-    <ScrollPane VBox.vgrow="ALWAYS" styleClass="calendar-scroll">
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="View"/>
+        <ChoiceBox fx:id="viewChoice"/>
+        <TextField fx:id="searchField" promptText="Search a course, student ID, classroom or invigilator" prefWidth="340"/>
+    </HBox>
+
+    <ScrollPane fx:id="calendarScroll" VBox.vgrow="ALWAYS" styleClass="calendar-scroll">
         <GridPane fx:id="calendarGrid" styleClass="calendar-grid"/>
     </ScrollPane>
+    <TableView fx:id="listTable" VBox.vgrow="ALWAYS"/>
 
     <Label fx:id="messageLabel" wrapText="true"/>
     <Label fx:id="problemsTitle" styleClass="section-title"/>
     <ListView fx:id="problemsList" prefHeight="110"/>
 
-    <Label text="Click an exam to see its classrooms and students. Drag an exam to another slot to move it." styleClass="hint-text"/>
+    <Label text="Click an exam to see its classrooms and students or to change its classrooms. Drag an exam to another slot to move it." styleClass="hint-text"/>
 </VBox>

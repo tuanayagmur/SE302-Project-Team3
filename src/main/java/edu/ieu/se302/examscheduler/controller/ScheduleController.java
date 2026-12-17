@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,12 +32,22 @@ import edu.ieu.se302.examscheduler.model.ScheduledExam;
 import edu.ieu.se302.examscheduler.model.Student;
 import edu.ieu.se302.examscheduler.model.TimeSlot;
 import edu.ieu.se302.examscheduler.storage.DataRepository;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
@@ -63,6 +75,10 @@ public class ScheduleController {
     @FXML private Label statusLabel;
     @FXML private Label outdatedLabel;
     @FXML private GridPane calendarGrid;
+    @FXML private ScrollPane calendarScroll;
+    @FXML private ChoiceBox<String> viewChoice;
+    @FXML private TextField searchField;
+    @FXML private TableView<String[]> listTable;
     @FXML private Label messageLabel;
     @FXML private Label problemsTitle;
     @FXML private ListView<String> problemsList;
@@ -85,6 +101,14 @@ public class ScheduleController {
         cancelButton.managedProperty().bind(cancelButton.visibleProperty());
         setRunning(false);
         showProblems(null, List.of());
+
+        // FR 17: the schedule by day (calendar), classroom, course or student; FR 18: search
+        viewChoice.getItems().setAll(VIEWS);
+        viewChoice.setValue(VIEWS.get(0));
+        calendarScroll.managedProperty().bind(calendarScroll.visibleProperty());
+        listTable.managedProperty().bind(listTable.visibleProperty());
+        viewChoice.valueProperty().addListener((obs, old, value) -> showCalendar());
+        searchField.textProperty().addListener((obs, old, value) -> showCalendar());
 
         root.sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null) {
@@ -383,6 +407,14 @@ public class ScheduleController {
     }
 
     private void showCalendar() {
+        String view = viewChoice.getValue() == null ? VIEWS.get(0) : viewChoice.getValue();
+        boolean calendar = view.equals(VIEWS.get(0));
+        calendarScroll.setVisible(calendar);
+        listTable.setVisible(!calendar);
+        if (!calendar) {
+            showList(view);
+            return;
+        }
         calendarGrid.getChildren().clear();
         if (period == null) {
             Label hint = new Label("Save the exam period first.");
@@ -467,6 +499,10 @@ public class ScheduleController {
     private Label examBox(ScheduledExam exam) {
         Label box = new Label(examText(exam));
         box.getStyleClass().add("exam-box");
+        String search = searchText();
+        if (!search.isEmpty()) {
+            box.getStyleClass().add(matches(exam, search) ? "exam-match" : "exam-dim");
+        }
         box.setMaxWidth(Double.MAX_VALUE);
 
         box.setOnMouseClicked(e -> {
@@ -495,11 +531,259 @@ public class ScheduleController {
         text.setWrapText(true);
         text.setPrefSize(460, 300);
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        ButtonType changeRooms = new ButtonType("Change classrooms", ButtonBar.ButtonData.LEFT);
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, "", changeRooms, ButtonType.CLOSE);
         alert.setTitle("Exam details");
         alert.setHeaderText(exam.getCourse().getCode() + " · " + slotText(exam.getTimeSlot()));
         alert.getDialogPane().setContent(text);
-        alert.showAndWait();
+        Optional<ButtonType> answer = alert.showAndWait();
+        if (answer.isPresent() && answer.get() == changeRooms && !isRunning()) {
+            chooseClassrooms(exam);
+        }
+    }
+
+    /** FR 19: moves an exam to other classrooms by hand; the move is rejected if it breaks a rule (FR 40). */
+    private void chooseClassrooms(ScheduledExam exam) {
+        Map<String, Classroom> rooms = classroomsByName();
+        ListView<Classroom> list = new ListView<>(FXCollections.observableArrayList(rooms.values()));
+        list.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        list.setPrefSize(360, 260);
+        list.setCellFactory(v -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(Classroom room, boolean empty) {
+                super.updateItem(room, empty);
+                setText(empty || room == null ? null : room.getName() + " (" + room.getCapacity() + " seats"
+                        + (room.getFeatures().isEmpty() ? "" : ", " + String.join(", ", room.getFeatures())) + ")");
+            }
+        });
+        for (ClassroomAllocation allocation : exam.getAllocations()) {
+            list.getSelectionModel().select(allocation.getClassroom());
+        }
+        Label hint = new Label(exam.getStudents().size() + " students. Hold Ctrl (Cmd on a Mac) to choose more than one classroom.");
+        hint.getStyleClass().add("hint-text");
+        Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
+        dialog.setTitle("Change classrooms");
+        dialog.setHeaderText("Classrooms for " + exam.getCourse().getCode());
+        dialog.getDialogPane().setContent(new VBox(8, list, hint));
+        Optional<ButtonType> answer = dialog.showAndWait();
+        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+            return;
+        }
+        onChangeClassrooms(exam, new ArrayList<>(list.getSelectionModel().getSelectedItems()));
+    }
+
+    public boolean onChangeClassrooms(ScheduledExam exam, List<Classroom> chosen) {
+        if (schedule == null || period == null || isRunning()) {
+            return false;
+        }
+        String code = exam.getCourse().getCode();
+        List<ClassroomAllocation> newAllocations = seatStudents(exam, chosen);
+        if (newAllocations == null) {
+            showMessage(code + " was not moved: the chosen classrooms have fewer seats than its "
+                    + exam.getStudents().size() + " students", true);
+            return false;
+        }
+        if (validator == null) {
+            validator = new ScheduleValidator(period);
+            validator.validate(schedule);
+        }
+        List<ClassroomAllocation> oldAllocations = new ArrayList<>(exam.getAllocations());
+        exam.getAllocations().clear();
+        exam.getAllocations().addAll(newAllocations);
+        List<String> errors = validator.checkMove(exam, exam.getTimeSlot());
+        if (!errors.isEmpty()) {
+            exam.getAllocations().clear();
+            exam.getAllocations().addAll(oldAllocations);
+            showMessage(code + " was not moved to the chosen classrooms, because it breaks a rule", true);
+            showProblems("Broken rules", errors);
+            return false;
+        }
+        List<String> warnings = assignInvigilators(schedule);
+        try {
+            repository.saveSchedule(schedule);
+        } catch (RuntimeException e) {
+            exam.getAllocations().clear();
+            exam.getAllocations().addAll(oldAllocations);
+            showMessage("The change could not be saved: " + e.getMessage(), true);
+            return false;
+        }
+        violations = validator.validate(schedule);
+        if (mainController != null) {
+            mainController.setLastSaved(LocalTime.now());
+        }
+        showCalendar();
+        updateStatusBar(schedule);
+        List<String> names = new ArrayList<>();
+        chosen.forEach(room -> names.add(room.getName()));
+        showMessage(code + " was moved to " + String.join(", ", names), false);
+        showProblems(warnings.isEmpty() ? null : "Invigilator warnings", warnings);
+        return true;
+    }
+
+    /**
+     * Every classroom by name. The classrooms of the schedule come first, so that the same classroom is the same
+     * object in every exam, which the validator needs to find two exams in one classroom.
+     */
+    private Map<String, Classroom> classroomsByName() {
+        Map<String, Classroom> rooms = new LinkedHashMap<>();
+        for (ScheduledExam e : schedule.getExams()) {
+            for (ClassroomAllocation allocation : e.getAllocations()) {
+                rooms.putIfAbsent(allocation.getClassroom().getName(), allocation.getClassroom());
+            }
+        }
+        try {
+            for (Object o : repository.loadCurrentData(FileType.CLASSROOMS)) {
+                rooms.putIfAbsent(((Classroom) o).getName(), (Classroom) o);
+            }
+        } catch (RuntimeException e) {
+            showMessage("The classrooms could not be loaded: " + e.getMessage(), true);
+        }
+        List<Classroom> sorted = new ArrayList<>(rooms.values());
+        sorted.sort(Comparator.comparing(Classroom::getName));
+        Map<String, Classroom> result = new LinkedHashMap<>();
+        sorted.forEach(room -> result.put(room.getName(), room));
+        return result;
+    }
+
+    /** Seats the students of the exam in the chosen classrooms in order; null if there are too few seats. */
+    static List<ClassroomAllocation> seatStudents(ScheduledExam exam, List<Classroom> chosen) {
+        int seats = 0;
+        for (Classroom room : chosen) {
+            seats += room.getCapacity();
+        }
+        if (chosen.isEmpty() || seats < exam.getStudents().size()) {
+            return null;
+        }
+        List<ClassroomAllocation> result = new ArrayList<>();
+        int next = 0;
+        List<Student> students = exam.getStudents();
+        for (Classroom room : chosen) {
+            ClassroomAllocation allocation = new ClassroomAllocation(room);
+            while (next < students.size() && !allocation.isFull()) {
+                allocation.addStudent(students.get(next++));
+            }
+            if (allocation.getStudentCount() > 0) {
+                result.add(allocation);
+            }
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------------ FR 17, 18: list views and search
+
+    static final List<String> VIEWS = List.of("By day (calendar)", "By classroom", "By course", "By student");
+
+    private String searchText() {
+        return searchField == null || searchField.getText() == null ? ""
+                : searchField.getText().trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void showList(String view) {
+        listTable.getColumns().clear();
+        String[] headers = listHeaders(view);
+        for (int i = 0; i < headers.length; i++) {
+            final int index = i;
+            TableColumn<String[], String> column = new TableColumn<>(headers[i]);
+            column.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue()[index]));
+            column.setPrefWidth(headers[i].equals("Students") || headers[i].equals("Invigilators") ? 220 : 110);
+            listTable.getColumns().add(column);
+        }
+        List<String[]> rows = schedule == null ? List.of() : listRows(schedule, view);
+        String search = searchText();
+        FilteredList<String[]> filtered = new FilteredList<>(FXCollections.observableArrayList(rows));
+        filtered.setPredicate(row -> rowMatches(row, search));
+        SortedList<String[]> sorted = new SortedList<>(filtered);
+        sorted.comparatorProperty().bind(listTable.comparatorProperty());
+        listTable.setItems(sorted);
+        listTable.setPlaceholder(new Label(schedule == null ? "There is no schedule yet" : "No exam matches the search"));
+    }
+
+    static boolean matches(ScheduledExam exam, String search) {
+        if (exam.getCourse().getCode().toLowerCase(Locale.ROOT).contains(search)) {
+            return true;
+        }
+        for (ClassroomAllocation allocation : exam.getAllocations()) {
+            if (allocation.getClassroom().getName().toLowerCase(Locale.ROOT).contains(search)) {
+                return true;
+            }
+            for (Invigilator invigilator : allocation.getInvigilators()) {
+                if (invigilator.getName().toLowerCase(Locale.ROOT).contains(search)) {
+                    return true;
+                }
+            }
+        }
+        for (Student student : exam.getStudents()) {
+            if (student.getId().toLowerCase(Locale.ROOT).equals(search)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean rowMatches(String[] row, String search) {
+        if (search.isEmpty()) {
+            return true;
+        }
+        for (String cell : row) {
+            if (cell.toLowerCase(Locale.ROOT).contains(search)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String[] listHeaders(String view) {
+        if (view.equals(VIEWS.get(1))) {
+            return new String[] {"Classroom", "Date", "Slot", "Time", "Course", "Students", "Invigilators"};
+        } else if (view.equals(VIEWS.get(3))) {
+            return new String[] {"Student", "Date", "Slot", "Time", "Course", "Classroom"};
+        }
+        return new String[] {"Course", "Date", "Slot", "Time", "Classrooms", "Students", "Invigilators"};
+    }
+
+    /** The rows of a list view, sorted by classroom, course or student and then by time. */
+    static List<String[]> listRows(ExamSchedule s, String view) {
+        List<ScheduledExam> exams = new ArrayList<>(s.getExams());
+        exams.removeIf(e -> e.getTimeSlot() == null);
+        exams.sort(Comparator.comparing((ScheduledExam e) -> e.getTimeSlot().getDate())
+                .thenComparing(e -> e.getTimeSlot().getSlotNumber()));
+        List<String[]> rows = new ArrayList<>();
+        for (ScheduledExam exam : exams) {
+            String date = exam.getTimeSlot().getDate().format(DATE_FORMAT);
+            String slot = String.valueOf(exam.getTimeSlot().getSlotNumber());
+            String time = exam.getStartTime().format(TIME_FORMAT) + "-" + exam.getEndTime().format(TIME_FORMAT);
+            String code = exam.getCourse().getCode();
+            if (view.equals(VIEWS.get(1))) {
+                for (ClassroomAllocation a : exam.getAllocations()) {
+                    rows.add(new String[] {a.getClassroom().getName(), date, slot, time, code,
+                        String.valueOf(a.getStudentCount()), invigilatorNames(a.getInvigilators())});
+                }
+            } else if (view.equals(VIEWS.get(3))) {
+                for (ClassroomAllocation a : exam.getAllocations()) {
+                    for (Student student : a.getStudents()) {
+                        rows.add(new String[] {student.getId(), date, slot, time, code, a.getClassroom().getName()});
+                    }
+                }
+            } else {
+                List<String> rooms = new ArrayList<>();
+                List<Invigilator> people = new ArrayList<>();
+                for (ClassroomAllocation a : exam.getAllocations()) {
+                    rooms.add(a.getClassroom().getName());
+                    people.addAll(a.getInvigilators());
+                }
+                rows.add(new String[] {code, date, slot, time, String.join(", ", rooms),
+                    String.valueOf(exam.getStudents().size()), invigilatorNames(people)});
+            }
+        }
+        // a stable sort keeps the time order inside each classroom, course or student
+        rows.sort(Comparator.comparing((String[] row) -> row[0]));
+        return rows;
+    }
+
+    private static String invigilatorNames(List<Invigilator> list) {
+        List<String> names = new ArrayList<>();
+        list.forEach(i -> names.add(i.getName()));
+        return names.isEmpty() ? "-" : String.join(", ", names);
     }
 
     private List<String> assignInvigilators(ExamSchedule s) {

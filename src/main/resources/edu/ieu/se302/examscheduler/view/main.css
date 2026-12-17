@@ -125,3 +125,13 @@
 .exam-box:hover {
     -fx-background-color: #d3deec;
 }
+
+/* search on the calendar (FR 18) */
+.exam-box.exam-match {
+    -fx-background-color: #ffe082;
+    -fx-font-weight: bold;
+}
+
+.exam-box.exam-dim {
+    -fx-opacity: 0.35;
+}

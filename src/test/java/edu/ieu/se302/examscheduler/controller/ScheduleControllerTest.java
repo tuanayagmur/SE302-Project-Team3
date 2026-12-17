@@ -110,4 +110,59 @@ class ScheduleControllerTest {
         exam.getAllocations().get(0).setInvigilators(List.of(new Invigilator("Ayse Demir")));
         assertTrue(ScheduleController.hasInvigilators(schedule));
     }
+
+    @Test
+    void listViewsShowOneRowPerClassroomCourseOrStudent() {
+        ExamSchedule schedule = new ExamSchedule();
+        schedule.addExam(exam(2));
+        String byRoom = ScheduleController.VIEWS.get(1);
+        String byCourse = ScheduleController.VIEWS.get(2);
+        String byStudent = ScheduleController.VIEWS.get(3);
+
+        List<String[]> rooms = ScheduleController.listRows(schedule, byRoom);
+        assertEquals(2, rooms.size());
+        assertEquals("M-201", rooms.get(0)[0]);
+        assertEquals("12.01.2027", rooms.get(0)[1]);
+        assertEquals("11:30-13:00", rooms.get(0)[3]);
+
+        List<String[]> courses = ScheduleController.listRows(schedule, byCourse);
+        assertEquals(1, courses.size());
+        assertEquals("M-201, M-202", courses.get(0)[4]);
+
+        List<String[]> students = ScheduleController.listRows(schedule, byStudent);
+        assertEquals(2, students.size());
+        assertEquals("Std_2", students.get(1)[0]);
+        assertEquals("M-202", students.get(1)[5]);
+        assertEquals(ScheduleController.listHeaders(byStudent).length, students.get(0).length);
+    }
+
+    @Test
+    void searchFindsCourseStudentAndClassroom() {
+        ScheduledExam exam = exam(2);
+        assertTrue(ScheduleController.matches(exam, "se302"));
+        assertTrue(ScheduleController.matches(exam, "std_2"));
+        assertTrue(ScheduleController.matches(exam, "m-202"));
+        assertFalse(ScheduleController.matches(exam, "std_9"));
+        assertTrue(ScheduleController.rowMatches(new String[] {"Std_1", "SE302"}, "se3"));
+        assertFalse(ScheduleController.rowMatches(new String[] {"Std_1", "SE302"}, "ce215"));
+    }
+
+    @Test
+    void studentsAreSeatedInTheChosenClassrooms() {
+        ScheduledExam exam = exam(2);
+        Classroom small = new Classroom("Z-01", 1);
+        Classroom big = new Classroom("Z-02", 30);
+
+        assertNull(ScheduleController.seatStudents(exam, List.of(small)));
+        assertNull(ScheduleController.seatStudents(exam, List.of()));
+
+        List<ClassroomAllocation> one = ScheduleController.seatStudents(exam, List.of(big));
+        assertEquals(1, one.size());
+        assertEquals(2, one.get(0).getStudentCount());
+
+        List<ClassroomAllocation> two = ScheduleController.seatStudents(exam, List.of(small, big));
+        assertEquals(2, two.size());
+        assertEquals(1, two.get(0).getStudentCount());
+        assertEquals(1, two.get(1).getStudentCount());
+    }
 }
