@@ -6,7 +6,7 @@
 
   <groupId>edu.ieu.se302</groupId>
   <artifactId>exam-scheduler</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <name>Exam Scheduler</name>
 
   <properties>

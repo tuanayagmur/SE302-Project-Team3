@@ -5,8 +5,9 @@ The usual order of the work is:
 1. Data: import the input files (courses, students, attendance lists, exam durations, classrooms and, if you have one, the invigilator list).
 2. Exam Period: enter the exam days and the time slots of a day.
 3. Settings: check the values that the rules use, for example the changeover time. This step is optional.
-4. Schedule: generate the schedule, check it, and move exams by hand if needed.
-5. Export the schedule as a CSV file or print it.
+4. Records: check the data and add what the files do not have, for example a fixed time slot, the difficulty of a course, a classroom feature or an unavailable classroom or invigilator. This step is optional.
+5. Schedule: generate the schedule, check it, and move exams by hand if needed.
+6. Export the schedule as CSV files, save it as a PDF file or print it.
 
 If new courses should get a default exam duration other than 120 minutes, save the exam period and the settings before you import the courses (see "Settings").
 
@@ -73,6 +74,18 @@ Common problems and how to fix them:
 - "The file has no records (only a title or empty lines)": the file has only its title. Check that you chose the right file.
 - "The file is not a UTF-8 text file": save the file again as UTF-8 text, for example in Notepad with Save as and Encoding: UTF-8.
 
+# Records
+The Records screen shows the saved courses, students, classrooms and invigilators, each on its own tab. Type in the search box to show only the matching records. Click a column title to sort by that column.
+
+Click Add to add a record to the open tab. Select a row and click Edit (or double-click the row) to change it, or click Delete to remove it. Every change is saved at once, and an existing schedule becomes outdated (see "When the data changes").
+
+Courses: the exam duration in minutes, the difficulty from 1 (easy) to 3 (difficult), the classroom features the exam needs (for example Computers), a fixed time slot if the exam must be at a certain time, and the IDs of its students. Students must be added before they can be listed in a course.
+Students: the student ID and the codes of the student's courses.
+Classrooms: the capacity, the features (for example Computers, Projector) and the time slots in which the classroom cannot be used.
+Invigilators: the name and the time slots in which the invigilator is not available.
+
+Several values can be written in one field, separated by commas or spaces. Time slots can only be chosen after the exam period is saved. Hold Ctrl (Cmd on a Mac) to choose more than one time slot.
+
 # Exam period
 On the Exam Period screen you enter the start and end date of the exam period. You can exclude weekends and add days without exams, for example holidays.
 
@@ -94,12 +107,24 @@ If a schedule is possible, it is created in the background and the screen shows 
 
 If some exams could not be placed, they are listed with the reason, for example "could not be scheduled: there is no valid time slot".
 
-The schedule is shown as a calendar: the columns are the exam days and the rows are the time slots. Each exam shows its course code and its classrooms. A big exam can be split into several classrooms. Click an exam to see its classrooms and the students seated in each classroom. Use the filter box to show only some courses or classrooms.
+The schedule is shown as a calendar: the columns are the exam days and the rows are the time slots. Each exam shows its course code and its classrooms. A big exam can be split into several classrooms. Click an exam to see its classrooms, its invigilators and the students seated in each classroom.
+
+Use View to see the schedule in another way:
+- By day (calendar): the calendar described above.
+- By classroom: the exams of each classroom in time order.
+- By course: the date, time and classrooms of each exam.
+- By student: the exams of each student with the classroom of the student.
+
+Type in the search box to find a course, a student, a classroom or an invigilator. In the lists only the matching rows stay. In the calendar the matching exams are marked and the others are dimmed; to find a student, type the whole student ID, for example Std_ID_005.
 
 If an invigilator list was imported, invigilators are assigned to the classrooms. Without a list the schedule is still created. Warnings, for example not enough invigilators, are shown in the status bar.
 
 # Moving an exam by hand
-You can move an exam to another time slot on the Schedule screen. The program checks the move against all rules. If a rule would be broken, the move is rejected and the broken rules and the affected students are shown. The exam then stays in its old slot.
+To move an exam to another day or time slot, drag it to another cell of the calendar. To move it to other classrooms, click the exam, click Change classrooms and choose the classrooms. The students are seated in the chosen classrooms in the order of the list.
+
+The program checks every move against all rules. If a rule would be broken, the move is rejected and the broken rules and the affected students are shown. The exam then stays where it was. After a move the invigilators are assigned again.
+
+If an outdated schedule exists when you click Generate, the program asks whether to update the schedule or to create a new one.
 
 # When the data changes
 If you import a changed file or change the exam period after a schedule was created, the schedule is marked as outdated. The Schedule screen then shows the warning "Schedule is outdated - data changed".
@@ -143,13 +168,17 @@ These rules are always kept. A new or updated schedule is only accepted if it br
 The program also tries to spread each student's exams over more days, to place difficult exams of a student further apart, and to keep computer labs free for the exams that need them.
 
 # Exporting and printing
-On the Schedule screen, click Export CSV to save the schedule as a CSV file, or click Print to print it.
+On the Schedule screen, click Export CSV to save the schedule as CSV files, Save as PDF to save it as a PDF file, or Print to print it.
 
-The CSV file has one line for each classroom of each exam, sorted by date and time slot, with these columns: Date, Slot, Start, End, Course, Classroom, Students (the number of students in that classroom) and Invigilators. The values are separated by commas.
+Export CSV writes up to three files next to each other:
+- the schedule (for example exam-schedule.csv): one line for each classroom of each exam, sorted by date and time slot, with the columns Date, Slot, Start, End, Course, Classroom, Students (the number of students in that classroom) and Invigilators;
+- exam-schedule-students.csv: one line for each exam of each student, with the student's classroom;
+- exam-schedule-invigilators.csv: one line for each duty of each invigilator (only if invigilators were assigned).
+The values are separated by commas, so the files can be opened in Excel.
 
 # Saving and backups
 Your work is saved when you confirm an import on the Data screen or click Save on the Exam Period and Settings screens. A generated or updated schedule is saved by the program. The next time you open the program, everything is loaded again.
 
 Every save is complete or not done at all. If the program is closed during a save, the data that was saved before is not damaged.
 
-All data is kept in the database file exam_scheduler.db. To make a backup, close the program and copy this file to a safe place. Ask your system administrator where the file is kept in your installation.
+All data is kept in the database file exam_scheduler.db in the folder ExamScheduler in your user folder (on Windows usually C:\Users\<your name>\ExamScheduler). To make a backup, close the program and copy this file to a safe place. Uninstalling the program does not delete this file.
