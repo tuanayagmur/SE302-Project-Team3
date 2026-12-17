@@ -5,6 +5,7 @@ import edu.ieu.se302.examscheduler.model.ExamSchedule;
 import edu.ieu.se302.examscheduler.model.Invigilator;
 import edu.ieu.se302.examscheduler.model.ScheduledExam;
 
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -17,9 +18,18 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import javafx.print.PageLayout;
+import javafx.print.PageOrientation;
+import javafx.print.Paper;
+import javafx.print.Printer;
 import javafx.print.PrinterJob;
-import javafx.scene.text.Font;
-import javafx.scene.text.Text;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
+
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
 
 public class ScheduleExporter {
 
@@ -71,33 +81,64 @@ public class ScheduleExporter {
     }
 
     /**
-     * Prints the schedule with the JavaFX printing API, so the print dialog belongs to the program
-     * (the AWT print dialog froze the JavaFX window on macOS). Returns false if the user cancels.
+     * Prints the schedule (FR 21). The pages look the same as the PDF file: the PDF is made in a temporary file,
+     * each page is drawn as a picture and printed with the JavaFX printing API, so the print dialog belongs to
+     * the program (the AWT print dialog froze the JavaFX window on macOS). Returns false if the user cancels.
      */
     public boolean print(ExamSchedule schedule) {
-        List<String> lines = buildLines(schedule);
+        if (schedule == null) {
+            throw new IllegalArgumentException("Schedule cannot be null");
+        }
         PrinterJob job = PrinterJob.createPrinterJob();
         if (job == null) {
             throw new IllegalStateException("No printer is installed");
         }
         job.getJobSettings().setJobName("Exam Schedule");
+        job.getJobSettings().setPageLayout(job.getPrinter().createPageLayout(
+                Paper.A4, PageOrientation.LANDSCAPE, Printer.MarginType.DEFAULT));
         if (!job.showPrintDialog(null)) {
             job.cancelJob();
             return false;
         }
 
         PageLayout layout = job.getJobSettings().getPageLayout();
-        int perPage = Math.max(1, (int) (layout.getPrintableHeight() / 12));
-        for (int start = 0; start < lines.size(); start += perPage) {
-            int end = Math.min(start + perPage, lines.size());
-            Text page = new Text(String.join("\n", lines.subList(start, end)));
-            page.setFont(Font.font("Monospaced", 9));
-            if (!job.printPage(page)) {
-                job.cancelJob();
-                throw new IllegalStateException("Printing failed");
+        File temp = null;
+        try {
+            temp = File.createTempFile("exam-schedule", ".pdf");
+            new PdfExporter().exportToPdf(schedule, temp);
+            try (PDDocument pdf = Loader.loadPDF(temp)) {
+                PDFRenderer renderer = new PDFRenderer(pdf);
+                for (int i = 0; i < pdf.getNumberOfPages(); i++) {
+                    ImageView page = new ImageView(toFxImage(renderer.renderImageWithDPI(i, 200, ImageType.RGB)));
+                    page.setPreserveRatio(true);
+                    page.setSmooth(true);
+                    page.setFitWidth(layout.getPrintableWidth());
+                    page.setFitHeight(layout.getPrintableHeight());
+                    if (!job.printPage(layout, page)) {
+                        job.cancelJob();
+                        throw new IllegalStateException("Printing failed");
+                    }
+                }
+            }
+        } catch (IOException e) {
+            job.cancelJob();
+            throw new UncheckedIOException(e);
+        } finally {
+            if (temp != null) {
+                temp.delete();
             }
         }
         return job.endJob();
+    }
+
+    /** Copies a drawn page into a JavaFX image (the program does not use the javafx-swing module). */
+    private static WritableImage toFxImage(BufferedImage image) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        int[] pixels = image.getRGB(0, 0, w, h, null, 0, w);
+        WritableImage result = new WritableImage(w, h);
+        result.getPixelWriter().setPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), pixels, 0, w);
+        return result;
     }
 
     /**
