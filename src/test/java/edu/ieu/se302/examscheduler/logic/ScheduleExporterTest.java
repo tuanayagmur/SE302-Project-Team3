@@ -46,6 +46,20 @@ class ScheduleExporterTest {
     }
 
     @Test
+    void studentAndInvigilatorFilesAreWritten() throws IOException {
+        File file = tempDir.resolve("schedule.csv").toFile();
+
+        List<File> files = exporter.exportToCsv(createSchedule(), file);
+
+        assertEquals(3, files.size());
+        assertEquals(List.of("Student,Date,Slot,Start,End,Course,Classroom",
+                        "S1,21.12.2026,1,09:00,10:00,CSE101,A101",
+                        "S2,21.12.2026,1,09:00,10:00,CSE101,A101"),
+                Files.readAllLines(tempDir.resolve("schedule-students.csv"), StandardCharsets.UTF_8));
+        assertEquals(3, Files.readAllLines(tempDir.resolve("schedule-invigilators.csv"), StandardCharsets.UTF_8).size());
+    }
+
+    @Test
     void emptyScheduleGivesOnlyTheHeader() throws IOException {
         File file = tempDir.resolve("empty.csv").toFile();
 

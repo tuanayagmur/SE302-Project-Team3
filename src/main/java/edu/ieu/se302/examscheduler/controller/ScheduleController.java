@@ -9,12 +9,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeSet;
 
 import edu.ieu.se302.examscheduler.logic.InvigilatorAssigner;
 import edu.ieu.se302.examscheduler.logic.PdfExporter;
 import edu.ieu.se302.examscheduler.logic.ScheduleExporter;
 import edu.ieu.se302.examscheduler.logic.ScheduleGenerator;
+import edu.ieu.se302.examscheduler.logic.ScheduleUpdater;
 import edu.ieu.se302.examscheduler.logic.ScheduleValidator;
 import edu.ieu.se302.examscheduler.model.Classroom;
 import edu.ieu.se302.examscheduler.model.ClassroomAllocation;
@@ -32,6 +34,8 @@ import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
@@ -139,6 +143,12 @@ public class ScheduleController {
             return;
         }
 
+        // FR 42: an outdated schedule can be updated, so that most exams keep their old time slots
+        if (schedule != null && schedule.getStatus() == ScheduleStatus.OUTDATED && askUpdate()) {
+            updateSchedule();
+            return;
+        }
+
         ScheduleGenerator generator = new ScheduleGenerator(courses, classrooms, period);
         List<String> feasibility = generator.checkFeasibility();
         if (!feasibility.isEmpty()) {
@@ -208,6 +218,47 @@ public class ScheduleController {
         showProblems(all.isEmpty() ? null : "Problems and warnings", all);
     }
 
+    private boolean askUpdate() {
+        ButtonType update = new ButtonType("Update the schedule", ButtonBar.ButtonData.YES);
+        ButtonType create = new ButtonType("Create a new schedule", ButtonBar.ButtonData.NO);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "", update, create);
+        alert.setTitle("The schedule is outdated");
+        alert.setHeaderText("The data changed after the schedule was created.");
+        alert.setContentText("Update the schedule to move only the exams that are affected by the change, "
+                + "or create a new schedule from the beginning.");
+        Optional<ButtonType> answer = alert.showAndWait();
+        return answer.isPresent() && answer.get() == update;
+    }
+
+    private void updateSchedule() {
+        List<String> problems;
+        try {
+            problems = new ScheduleUpdater(repository).update(schedule);
+        } catch (RuntimeException e) {
+            showMessage("The schedule could not be updated: " + e.getMessage(), true);
+            return;
+        }
+        if (!problems.isEmpty()) {
+            showMessage("The schedule could not be updated. Create a new schedule instead.", true);
+            showProblems("Why the schedule could not be updated", problems);
+            refresh();
+            return;
+        }
+        List<String> warnings = assignInvigilators(schedule);
+        try {
+            repository.saveSchedule(schedule);
+        } catch (RuntimeException e) {
+            showMessage("The schedule could not be saved: " + e.getMessage(), true);
+            return;
+        }
+        if (mainController != null) {
+            mainController.setLastSaved(LocalTime.now());
+        }
+        refresh();
+        showMessage("The schedule was updated; only the affected exams were moved", false);
+        showProblems(warnings.isEmpty() ? null : "Invigilator warnings", warnings);
+    }
+
     @FXML
     public void onCancel() {
         if (isRunning()) {
@@ -271,8 +322,10 @@ public class ScheduleController {
             return;
         }
         try {
-            new ScheduleExporter().exportToCsv(schedule, file);
-            showMessage("The schedule was exported to " + file.getName(), false);
+            List<File> files = new ScheduleExporter().exportToCsv(schedule, file);
+            List<String> names = new ArrayList<>();
+            files.forEach(f -> names.add(f.getName()));
+            showMessage("The schedule was exported to " + String.join(", ", names), false);
         } catch (RuntimeException e) {
             showMessage("The file could not be written: " + e.getMessage(), true);
         }

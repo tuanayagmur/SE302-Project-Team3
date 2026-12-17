@@ -3,6 +3,7 @@ package edu.ieu.se302.examscheduler.controller;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import edu.ieu.se302.examscheduler.logic.ScheduleUpdater;
 import edu.ieu.se302.examscheduler.model.ExamPeriod;
 import edu.ieu.se302.examscheduler.storage.DataRepository;
 import javafx.fxml.FXML;
@@ -77,6 +78,7 @@ public class SettingsController {
             period.setMaxDutiesPerDay(maxDuties);
             period.setInvigilatorBreak(breakMinutes);
             repository.saveExamPeriod(period);
+            new ScheduleUpdater(repository).onDataChanged(); // FR 26
         } catch (RuntimeException e) {
             Alert error = new Alert(Alert.AlertType.ERROR);
             error.setTitle("Save failed");

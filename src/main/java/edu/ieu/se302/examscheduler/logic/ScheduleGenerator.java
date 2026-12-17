@@ -91,10 +91,18 @@ public class ScheduleGenerator {
                 }
             }
         }
+        // FR 52: the minimum number of exam days, for the number of time slots per day of this period
+        int slotsADay = 0;
+        for (int count : slotsPerDay.values()) {
+            slotsADay = Math.max(slotsADay, count);
+        }
         if (busiest != null && busiest.getCourses().size() > examsPossible) {
+            int perDay = slotsADay >= 3 ? 2 : 1;
+            int daysNeeded = (busiest.getCourses().size() + perDay - 1) / perDay;
             errors.add("The exam period is too short: " + busiest.getId() + " has "
                     + busiest.getCourses().size() + " exams, but the exam days allow at most "
-                    + examsPossible + " exams per student.");
+                    + examsPossible + " exams per student. With " + slotsADay
+                    + " time slots per day, at least " + daysNeeded + " exam days are needed.");
         } else {
             // Courses that all share students with each other can never be at the same time or
             // in consecutive slots, so a day with n slots holds at most (n + 1) / 2 of them.
@@ -104,9 +112,12 @@ public class ScheduleGenerator {
                 groupPossible += (count + 1) / 2;
             }
             if (group.size() > groupPossible) {
+                int perDay = (slotsADay + 1) / 2;
+                int daysNeeded = (group.size() + perDay - 1) / perDay;
                 errors.add("The exam period is too short: " + group.size()
                         + " courses all share students with each other, but the exam days allow at most "
-                        + groupPossible + " of them. Add more exam days.");
+                        + groupPossible + " of them. With " + slotsADay + " time slots per day, at least "
+                        + daysNeeded + " exam days are needed.");
             }
         }
 

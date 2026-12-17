@@ -20,6 +20,7 @@
             <Button fx:id="scheduleButton" text="Schedule" onAction="#onScheduleClicked" styleClass="menu-item" maxWidth="Infinity"/>
             <Button fx:id="settingsButton" text="Settings" onAction="#onSettingsClicked" styleClass="menu-item" maxWidth="Infinity"/>
             <Region VBox.vgrow="ALWAYS"/>
+            <Button fx:id="helpButton" text="Help" onAction="#onHelpClicked" styleClass="menu-item" maxWidth="Infinity"/>
             <Label fx:id="savedLabel" styleClass="saved-label"/>
         </VBox>
     </left>

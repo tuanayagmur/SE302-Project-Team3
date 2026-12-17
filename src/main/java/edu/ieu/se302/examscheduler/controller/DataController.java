@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import edu.ieu.se302.examscheduler.logic.ChangeSummary;
 import edu.ieu.se302.examscheduler.logic.DataImporter;
+import edu.ieu.se302.examscheduler.logic.ScheduleUpdater;
 import edu.ieu.se302.examscheduler.logic.ImportError;
 import edu.ieu.se302.examscheduler.model.Course;
 import edu.ieu.se302.examscheduler.model.FileType;
@@ -165,6 +166,7 @@ public class DataController {
 
         try {
             importer.confirmSave();
+            new ScheduleUpdater(repository).onDataChanged(); // FR 26
         } catch (RuntimeException e) {
             Alert error = new Alert(Alert.AlertType.ERROR);
             error.setTitle("Save failed");

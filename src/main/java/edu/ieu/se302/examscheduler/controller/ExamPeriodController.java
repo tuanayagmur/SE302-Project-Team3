@@ -7,6 +7,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
+import edu.ieu.se302.examscheduler.logic.ScheduleUpdater;
 import edu.ieu.se302.examscheduler.model.ExamPeriod;
 import edu.ieu.se302.examscheduler.model.TimeSlot;
 import edu.ieu.se302.examscheduler.storage.DataRepository;
@@ -188,6 +189,7 @@ public class ExamPeriodController {
 
         try {
             repository.saveExamPeriod(period);
+            new ScheduleUpdater(repository).onDataChanged(); // FR 26
         } catch (RuntimeException e) {
             showMessage("The exam period could not be saved: " + e.getMessage(), true);
             return;

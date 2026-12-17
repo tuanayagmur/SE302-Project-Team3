@@ -100,13 +100,20 @@ public class ScheduleExporter {
         return job.endJob();
     }
 
-    public void exportToCsv(ExamSchedule schedule, File file) {
+    /**
+     * Exports the schedule as CSV files (FR 20, 54): the given file lists each exam with its classrooms,
+     * NAME-students.csv lists the exams of each student, and NAME-invigilators.csv lists the duties of each
+     * invigilator (only if invigilators are assigned). Returns the files that were written.
+     */
+    public List<File> exportToCsv(ExamSchedule schedule, File file) {
         List<ScheduledExam> sortedExams = new ArrayList<>(schedule.getExams());
         sortedExams.sort(Comparator
                 .comparing((ScheduledExam e) -> e.getTimeSlot().getDate())
                 .thenComparingInt(e -> e.getTimeSlot().getSlotNumber())
                 .thenComparing(e -> e.getCourse().getCode()));
+        List<File> files = new ArrayList<>();
 
+        // one line for each classroom of each exam
         try (PrintWriter out = new PrintWriter(file, StandardCharsets.UTF_8)) {
             out.println("Date,Slot,Start,End,Course,Classroom,Students,Invigilators");
             for (ScheduledExam exam : sortedExams) {
@@ -114,10 +121,7 @@ public class ScheduleExporter {
                     String invigilators = a.getInvigilators().stream()
                             .map(Invigilator::getName)
                             .collect(Collectors.joining("; "));
-                    out.println(exam.getTimeSlot().getDate().format(DATE_FORMATTER) + ","
-                            + exam.getTimeSlot().getSlotNumber() + ","
-                            + exam.getStartTime().format(TIME_FORMATTER) + ","
-                            + exam.getEndTime().format(TIME_FORMATTER) + ","
+                    out.println(timeColumns(exam) + ","
                             + exam.getCourse().getCode() + ","
                             + a.getClassroom().getName() + ","
                             + a.getStudentCount() + ","
@@ -127,5 +131,67 @@ public class ScheduleExporter {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        files.add(file);
+
+        // one line for each exam of each student, sorted by student ID and time
+        List<String[]> studentRows = new ArrayList<>();
+        for (ScheduledExam exam : sortedExams) {
+            for (ClassroomAllocation a : exam.getAllocations()) {
+                for (var student : a.getStudents()) {
+                    studentRows.add(new String[] {student.getId(), timeColumns(exam) + ","
+                            + exam.getCourse().getCode() + "," + a.getClassroom().getName()});
+                }
+            }
+        }
+        studentRows.sort(Comparator.comparing((String[] r) -> r[0]));
+        File studentsFile = sibling(file, "-students.csv");
+        try (PrintWriter out = new PrintWriter(studentsFile, StandardCharsets.UTF_8)) {
+            out.println("Student,Date,Slot,Start,End,Course,Classroom");
+            for (String[] row : studentRows) {
+                out.println(row[0] + "," + row[1]);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        files.add(studentsFile);
+
+        // one line for each duty of each invigilator
+        List<String[]> dutyRows = new ArrayList<>();
+        for (ScheduledExam exam : sortedExams) {
+            for (ClassroomAllocation a : exam.getAllocations()) {
+                for (Invigilator invigilator : a.getInvigilators()) {
+                    dutyRows.add(new String[] {invigilator.getName(), timeColumns(exam) + ","
+                            + exam.getCourse().getCode() + "," + a.getClassroom().getName()});
+                }
+            }
+        }
+        if (!dutyRows.isEmpty()) {
+            dutyRows.sort(Comparator.comparing((String[] r) -> r[0]));
+            File dutiesFile = sibling(file, "-invigilators.csv");
+            try (PrintWriter out = new PrintWriter(dutiesFile, StandardCharsets.UTF_8)) {
+                out.println("Invigilator,Date,Slot,Start,End,Course,Classroom");
+                for (String[] row : dutyRows) {
+                    out.println(row[0] + "," + row[1]);
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            files.add(dutiesFile);
+        }
+        return files;
+    }
+
+    private static String timeColumns(ScheduledExam exam) {
+        return exam.getTimeSlot().getDate().format(DATE_FORMATTER) + ","
+                + exam.getTimeSlot().getSlotNumber() + ","
+                + exam.getStartTime().format(TIME_FORMATTER) + ","
+                + exam.getEndTime().format(TIME_FORMATTER);
+    }
+
+    // exam-schedule.csv -> exam-schedule-students.csv
+    private static File sibling(File file, String ending) {
+        String name = file.getName();
+        String base = name.toLowerCase().endsWith(".csv") ? name.substring(0, name.length() - 4) : name;
+        return new File(file.getAbsoluteFile().getParentFile(), base + ending);
     }
 }

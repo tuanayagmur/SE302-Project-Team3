@@ -55,9 +55,27 @@ public class DataRepository implements AutoCloseable {
 
     private final Connection connection;
 
-    /** Opens exam_scheduler.db in the working directory of the application. */
+    /**
+     * Opens exam_scheduler.db in the folder ExamScheduler of the user's home folder (FR 27). The program
+     * folder is not used, because an installed program cannot write there on Windows (NFR 2, 3).
+     */
     public DataRepository() {
-        this(Path.of("exam_scheduler.db"));
+        this(defaultFile());
+    }
+
+    /** The database file of the user; a database left in the working folder by an older version is copied there. */
+    public static Path defaultFile() {
+        Path file = Path.of(System.getProperty("user.home"), "ExamScheduler", "exam_scheduler.db");
+        Path old = Path.of("exam_scheduler.db").toAbsolutePath();
+        if (!Files.exists(file) && Files.exists(old)) {
+            try {
+                Files.createDirectories(file.getParent());
+                Files.copy(old, file);
+            } catch (IOException e) {
+                // the old data is not copied; a new database is created
+            }
+        }
+        return file;
     }
 
     /** Opens the database file, and creates it with all tables if it does not exist yet. */

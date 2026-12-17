@@ -51,6 +51,11 @@ public class MainController {
         showScreen("Settings");
     }
 
+    @FXML
+    private void onHelpClicked() {
+        HelpController.open(contentArea.getScene().getWindow()); // FR 22
+    }
+
     public void showScreen(String name) {
         Parent screen = screens.get(name);
         if (screen == null) {
