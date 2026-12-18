@@ -68,6 +68,10 @@ public class MainController {
             try {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource(getFxmlFile(name)));
                 screen = loader.load();
+                // buttons keep their full text when the window is narrow; the rest of the screen scrolls
+                for (javafx.scene.Node node : screen.lookupAll(".button")) {
+                    ((javafx.scene.layout.Region) node).setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+                }
                 Object controller = loader.getController();
                 if (controller instanceof DataController dataController) {
                     dataController.setMainController(this);
