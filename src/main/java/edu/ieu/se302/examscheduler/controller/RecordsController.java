@@ -43,7 +43,10 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
@@ -505,7 +508,14 @@ public class RecordsController {
         form.setHgap(12);
         form.setVgap(10);
         form.setPadding(new Insets(10));
-        form.setPrefWidth(560);
+        form.setPrefWidth(640);
+        // the labels keep their full width; the fields take the rest of the dialog
+        ColumnConstraints labels = new ColumnConstraints();
+        labels.setMinWidth(Region.USE_PREF_SIZE);
+        ColumnConstraints fields = new ColumnConstraints();
+        fields.setHgrow(Priority.ALWAYS);
+        fields.setFillWidth(true);
+        form.getColumnConstraints().addAll(labels, fields);
         return form;
     }
 
